@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=dtt-entry-notes-20261124-2">
+    <link rel="stylesheet" href="style.css?v=dtt-timer-notes-20261124-1">
 </head>
 <body>
     <div class="app">
@@ -71,6 +71,7 @@
                     <option value="">-- Kategorie wählen --</option>
                 </select>
                 <input type="text" id="tag-input" placeholder="Tags (kommagetrennt)">
+                <button type="button" class="btn btn-secondary" data-note-draft="timer" aria-haspopup="dialog">Notiz</button>
                 <div class="entry-type-row" id="timer-entry-type-row">
                     <label><input type="radio" name="timer-entry-type" value="erfolgt" checked> erfolgt</label>
                     <label><input type="radio" name="timer-entry-type" value="geplant" disabled> geplant</label>
@@ -88,6 +89,7 @@
                         <option value="">-- Kategorie --</option>
                     </select>
                     <input type="text" id="manual-tags" placeholder="Tags...">
+                    <button type="button" class="btn btn-secondary" data-note-draft="manual" aria-haspopup="dialog">Notiz</button>
                     <div class="entry-type-row" id="manual-entry-type-row">
                         <label><input type="radio" name="manual-entry-type" value="erfolgt"> erfolgt</label>
                         <label><input type="radio" name="manual-entry-type" value="geplant"> geplant</label>
@@ -482,6 +484,6 @@
     <script src="vendor/msal-browser.min.js?v=2.38.3"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="default-tips.js?v=dtt-report-range-reset-20261024-1"></script>
-    <script src="app.js?v=dtt-entry-notes-20261124-2"></script>
+    <script src="app.js?v=dtt-timer-notes-20261124-1"></script>
 </body>
 </html>

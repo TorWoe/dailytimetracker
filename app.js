@@ -8,7 +8,7 @@
         tips: 'dtt_tips',
     };
     const STORAGE_META_KEY = 'dtt_sync_meta';
-    const APP_VERSION = 'dtt-entry-notes-20261124-2';
+    const APP_VERSION = 'dtt-timer-notes-20261124-1';
     const APP_VERSION_FILE = 'app-version.json';
     const APP_REFRESH_PARAM = 'appRefresh';
     const APP_REFRESH_SESSION_KEY = 'dtt_app_refresh_version';
@@ -1508,6 +1508,8 @@
         $('#timer').textContent = fmt(now);
     }
 
+    const noteDrafts = { timer: {}, manual: {} };
+
     $('#btn-start').addEventListener('click', () => {
         if (!state.timer.running) {
             state.timer.running = true;
@@ -1560,10 +1562,12 @@
             start: new Date(Date.now() - totalSeconds * 1000).toTimeString().slice(0, 5),
             end: new Date().toTimeString().slice(0, 5),
             duration: Math.round(totalSeconds),
+            ...noteDrafts.timer,
         };
         state.entries.push(entry);
         save();
         $('#task-name').value = '';
+        noteDrafts.timer = {};
         $('#tag-input').value = '';
     });
 
@@ -1606,10 +1610,12 @@
             start: startTime,
             end: endTime,
             duration: Math.round(duration),
+            ...noteDrafts.manual,
         };
         state.entries.push(entry);
         save();
         $('#manual-task').value = '';
+        noteDrafts.manual = {};
         $('#manual-tags').value = '';
         $('#manual-start').value = '';
         $('#manual-end').value = '';
@@ -3339,13 +3345,19 @@
     const noteEditor = noteField.querySelector('.rich-text-editor');
     noteEditor.setAttribute('aria-label', 'Notiz');
     let initialNoteHtml = '';
+    let activeNoteDraft;
     document.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-entry-note]');
+        const button = event.target.closest('[data-entry-note], [data-note-draft]');
         if (!button) return;
-        const entry = state.entries.find((item) => item.id === button.dataset.entryNote);
+        activeNoteDraft = button.dataset.noteDraft;
+        const entry = activeNoteDraft ? noteDrafts[activeNoteDraft]
+            : state.entries.find((item) => item.id === button.dataset.entryNote);
         if (!entry) return;
-        noteDialog.dataset.entryId = entry.id;
-        $('#entry-note-task').textContent = entry.task;
+        noteDialog.dataset.entryId = button.dataset.entryNote || '';
+        let task = entry.task;
+        if (activeNoteDraft === 'timer') task = $('#task-name').value.trim() || 'Aktive Session';
+        if (activeNoteDraft === 'manual') task = $('#manual-task').value.trim() || 'Manuelle Eingabe';
+        $('#entry-note-task').textContent = task;
         noteEditor.innerHTML = entry.noteFormat === 'html'
             ? sanitizeRichTextHtml(entry.note)
             : escHtml(entry.note || '').replace(/\r\n?|\n/g, '<br>');
@@ -3356,14 +3368,15 @@
 
     $('#entry-note-form').addEventListener('submit', (event) => {
         event.preventDefault();
-        const entry = state.entries.find((item) => item.id === noteDialog.dataset.entryId);
+        const entry = activeNoteDraft ? noteDrafts[activeNoteDraft]
+            : state.entries.find((item) => item.id === noteDialog.dataset.entryId);
         if (!entry) {
             alert('Dieser Eintrag ist nicht mehr vorhanden.');
         } else if (initialNoteHtml !== noteEditor.innerHTML) {
             const html = sanitizeRichTextHtml(noteEditor.innerHTML);
             entry.note = richTextToPlainText(html) ? html : '';
             entry.noteFormat = 'html';
-            save();
+            if (!activeNoteDraft) save();
         }
         noteDialog.close();
     });
