@@ -8,7 +8,7 @@
         tips: 'dtt_tips',
     };
     const STORAGE_META_KEY = 'dtt_sync_meta';
-    const APP_VERSION = 'dtt-report-range-reset-20261024-1';
+    const APP_VERSION = 'dtt-entry-notes-20261124-2';
     const APP_VERSION_FILE = 'app-version.json';
     const APP_REFRESH_PARAM = 'appRefresh';
     const APP_REFRESH_SESSION_KEY = 'dtt_app_refresh_version';
@@ -390,6 +390,7 @@
             formatBtn.className = 'rich-text-btn';
             formatBtn.textContent = label;
             formatBtn.title = title;
+            formatBtn.setAttribute('aria-label', title);
             formatBtn.addEventListener('mousedown', (e) => e.preventDefault());
             formatBtn.addEventListener('click', () => {
                 editor.focus();
@@ -1750,6 +1751,7 @@
 
         return `<div class="vday-event${isPlanned ? '' : ' vday-event-readonly'}" draggable="${isPlanned}" data-vday-entry-id="${entry.id}" style="top:${top}%;height:${height}%;--event-color:${color};--event-left:${left}%;--event-width:${width}%;">
             <div class="vday-event-content">
+                ${entryNoteButton(entry, 'vday-note')}
                 <strong>${escHtml(entry.task)}</strong>
                 <small class="vday-event-time">${minutesToTime(start)} – ${minutesToTime(end)} · ${fmt(entry.duration)}</small>
                 ${meta ? `<small>${escHtml(meta)}</small>` : ''}
@@ -1776,6 +1778,7 @@
                 <small>${escHtml(meta)}</small>
             </div>
             <div class="vday-repo-actions">
+                ${entryNoteButton(entry, 'vday-repo-edit')}
                 <button type="button" class="vday-repo-edit" draggable="false" onclick="app.editEntry('${entry.id}')">Bearbeiten</button>
             </div>
         </div>`;
@@ -2092,6 +2095,7 @@
                     </div>
                     <div class="entry-duration">${fmt(e.duration)}</div>
                     <div class="entry-actions">
+                        ${entryNoteButton(e)}
                         <button onclick="app.editEntry('${e.id}')">Bearbeiten</button>
                         <button onclick="app.exportIcal('${e.id}')">iCal.</button>
                         <button onclick="app.deleteEntry('${e.id}')">Löschen</button>
@@ -2944,6 +2948,7 @@
             </div>
             <div class="entry-duration">${fmt(entry.duration)}</div>
             <div class="entry-actions">
+                ${entryNoteButton(entry)}
                 <button onclick="app.editEntry('${entry.id}')">Bearbeiten</button>
             </div>
         </div>`;
@@ -3322,6 +3327,47 @@
 
     // ── Global API for inline handlers ──
     let editingEntryId = null;
+
+    function entryNoteButton(entry, className = '') {
+        const id = escHtml(entry.id).replace(/"/g, '&quot;');
+        return `<button type="button" class="${className}" data-entry-note="${id}">Notiz</button>`;
+    }
+
+    const noteDialog = $('#entry-note-dialog');
+    const noteField = createRichTextField('', 'Notiz schreiben …');
+    $('#entry-note-field').appendChild(noteField);
+    const noteEditor = noteField.querySelector('.rich-text-editor');
+    noteEditor.setAttribute('aria-label', 'Notiz');
+    let initialNoteHtml = '';
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-entry-note]');
+        if (!button) return;
+        const entry = state.entries.find((item) => item.id === button.dataset.entryNote);
+        if (!entry) return;
+        noteDialog.dataset.entryId = entry.id;
+        $('#entry-note-task').textContent = entry.task;
+        noteEditor.innerHTML = entry.noteFormat === 'html'
+            ? sanitizeRichTextHtml(entry.note)
+            : escHtml(entry.note || '').replace(/\r\n?|\n/g, '<br>');
+        initialNoteHtml = noteEditor.innerHTML;
+        noteDialog.showModal();
+        noteEditor.focus();
+    });
+
+    $('#entry-note-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const entry = state.entries.find((item) => item.id === noteDialog.dataset.entryId);
+        if (!entry) {
+            alert('Dieser Eintrag ist nicht mehr vorhanden.');
+        } else if (initialNoteHtml !== noteEditor.innerHTML) {
+            const html = sanitizeRichTextHtml(noteEditor.innerHTML);
+            entry.note = richTextToPlainText(html) ? html : '';
+            entry.noteFormat = 'html';
+            save();
+        }
+        noteDialog.close();
+    });
+    $('#entry-note-cancel').addEventListener('click', () => noteDialog.close());
 
     function openEditModal(entry) {
         editingEntryId = entry.id;

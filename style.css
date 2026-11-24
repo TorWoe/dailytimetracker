@@ -380,6 +380,7 @@ input::placeholder {
 
 .entry-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 
@@ -2540,6 +2541,32 @@ textarea:focus,
     flex-direction: column;
     gap: 3px;
     padding: 9px 12px 15px;
+}
+
+.vday-event-content:has(.vday-note) {
+    padding-right: 48px;
+}
+
+.vday-note {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: white;
+    padding: 2px 4px;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+#entry-note-dialog {
+    margin: auto;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+#entry-note-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
 }
 
 .vday-event strong,

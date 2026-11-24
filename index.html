@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=dtt-report-range-reset-20261024-1">
+    <link rel="stylesheet" href="style.css?v=dtt-entry-notes-20261124-2">
 </head>
 <body>
     <div class="app">
@@ -395,6 +395,20 @@
     </div>
 
     <!-- Edit Entry Modal -->
+    <dialog id="entry-note-dialog" class="modal" aria-labelledby="entry-note-heading" aria-describedby="entry-note-task">
+        <h3 id="entry-note-heading">Notiz zum Eintrag</h3>
+        <form id="entry-note-form">
+            <div class="modal-form">
+                <p id="entry-note-task"></p>
+                <div id="entry-note-field"></div>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Speichern</button>
+                <button type="button" id="entry-note-cancel" class="btn btn-secondary">Abbrechen</button>
+            </div>
+        </form>
+    </dialog>
+
     <div class="modal-overlay" id="edit-modal" hidden>
         <div class="modal">
             <h3>Eintrag bearbeiten</h3>
@@ -468,6 +482,6 @@
     <script src="vendor/msal-browser.min.js?v=2.38.3"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="default-tips.js?v=dtt-report-range-reset-20261024-1"></script>
-    <script src="app.js?v=dtt-report-range-reset-20261024-1"></script>
+    <script src="app.js?v=dtt-entry-notes-20261124-2"></script>
 </body>
 </html>
