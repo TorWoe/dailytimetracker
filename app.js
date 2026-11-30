@@ -2879,11 +2879,6 @@
             filtered = filtered.filter((e) => selectedCategories.includes(e.category));
         }
 
-        filtered.sort((a, b) => {
-            if (a.date !== b.date) return b.date.localeCompare(a.date);
-            return b.start.localeCompare(a.start);
-        });
-
         return { filtered, query, selectedTypes, selectedProjects, selectedCategories };
     }
 
@@ -2933,6 +2928,26 @@
     }
 
     let searchResultMode = 'filtered';
+    let searchOldestFirst = true;
+    let displayedSearchEntries = [];
+
+    function compareSearchDates(a, b) {
+        return a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
+    }
+
+    function renderSortedSearchList(entries) {
+        displayedSearchEntries = entries;
+        const sorted = [...entries].sort((a, b) =>
+            searchOldestFirst ? compareSearchDates(a, b) : compareSearchDates(b, a)
+        );
+        $('#search-results').innerHTML = sorted.map(renderSearchEntryCard).join('');
+    }
+
+    $('#btn-search-sort').addEventListener('click', (event) => {
+        searchOldestFirst = !searchOldestFirst;
+        event.currentTarget.textContent = searchOldestFirst ? 'Datum ↑ Älteste zuerst' : 'Datum ↓ Neueste zuerst';
+        renderSortedSearchList(displayedSearchEntries);
+    });
 
     function renderSearchEntryCard(entry) {
         const project = state.projects.find((p) => p.id === entry.project);
@@ -2986,13 +3001,14 @@
         }
 
         entriesBlock.style.display = '';
+        $('#btn-search-sort').hidden = filtered.length < 2;
         countEl.textContent = `${filtered.length} Ergebnis${filtered.length !== 1 ? 'se' : ''} gefunden`;
 
         if (filtered.length === 0) {
             list.innerHTML = '<div class="no-entries">Keine Einträge gefunden.</div>';
             renderSummaryCards('#search-summary', []);
         } else {
-            list.innerHTML = filtered.map((entry) => renderSearchEntryCard(entry)).join('');
+            renderSortedSearchList(filtered);
             renderSummaryCards('#search-summary', filtered);
         }
 
@@ -3022,7 +3038,7 @@
         }
 
         const headers = ['Art', 'Datum', 'Start', 'Ende', 'Dauer (Min)', 'Aufgabe', 'Projekt', 'Kategorie', 'Tags'];
-        const rows = filtered.map((e) => {
+        const rows = filtered.sort((a, b) => compareSearchDates(b, a)).map((e) => {
             const proj = state.projects.find((p) => p.id === e.project);
             const cat = state.categories.find((c) => c.id === e.category);
             return [normalizeEntryType(e.entryType), e.date, e.start, e.end, Math.round(e.duration / 60), `"${e.task}"`, proj ? proj.name : '', cat ? cat.name : '', (e.tags || []).join('; ')];
@@ -3049,10 +3065,7 @@
             return;
         }
 
-        const filtered = state.entries.filter((e) => selectedTypes.includes(normalizeEntryType(e.entryType))).sort((a, b) => {
-            if (a.date !== b.date) return b.date.localeCompare(a.date);
-            return b.start.localeCompare(a.start);
-        });
+        const filtered = state.entries.filter((e) => selectedTypes.includes(normalizeEntryType(e.entryType)));
 
         const entriesBlock = $('#search-entries-block');
         entriesBlock.style.display = '';
@@ -3060,6 +3073,7 @@
         const list = $('#search-results');
 
         countEl.textContent = `${filtered.length} Eintr${filtered.length !== 1 ? 'äge' : 'ag'} gesamt`;
+        $('#btn-search-sort').hidden = filtered.length < 2;
 
         if (filtered.length === 0) {
             list.innerHTML = '<div class="no-entries">Keine Einträge vorhanden.</div>';
@@ -3069,7 +3083,7 @@
             return;
         }
 
-        list.innerHTML = filtered.map((entry) => renderSearchEntryCard(entry)).join('');
+        renderSortedSearchList(filtered);
 
         renderSummaryCards('#search-summary', filtered);
         renderSearchCharts(filtered, state.entries);

@@ -588,6 +588,23 @@ input::placeholder {
     min-width: 180px;
 }
 
+.search-results-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.search-results-toolbar .search-result-count {
+    margin-bottom: 0;
+}
+
+#btn-search-sort[hidden] {
+    display: none;
+}
+
 .search-result-count {
     font-size: 0.85rem;
     color: var(--text-muted);
