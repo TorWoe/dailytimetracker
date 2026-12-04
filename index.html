@@ -217,6 +217,17 @@
                     <label><input type="checkbox" name="search-entry-type" value="erfolgt" checked> erfolgt</label>
                     <label><input type="checkbox" name="search-entry-type" value="geplant"> geplant</label>
                 </div>
+                <div class="entries-filters">
+                    <button type="button" id="search-date-prev" class="btn btn-small" aria-label="Vorheriger Zeitraum">&larr;</button>
+                    <input type="date" id="search-date" aria-label="Datum für die Suche">
+                    <button type="button" id="search-date-next" class="btn btn-small" aria-label="Nächster Zeitraum">&rarr;</button>
+                </div>
+                <div class="report-controls" id="search-period-controls" role="group" aria-label="Zeitraum für die Suche">
+                    <button type="button" class="report-tab" data-period="day" aria-pressed="false">Tag</button>
+                    <button type="button" class="report-tab" data-period="week" aria-pressed="false">Woche</button>
+                    <button type="button" class="report-tab" data-period="month" aria-pressed="false">Monat</button>
+                    <button type="button" class="report-tab" data-period="year" aria-pressed="false">Jahr</button>
+                </div>
                 <div class="search-filters">
                     <input type="text" id="search-text" placeholder="Aufgabe oder Tag suchen...">
                     <div class="multi-select" id="search-project-select">

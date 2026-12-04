@@ -66,6 +66,7 @@
         },
         timer: { running: false, paused: false, startTime: null, elapsed: 0, interval: null },
         entriesPeriod: 'day',
+        searchPeriod: 'day',
         reportPeriod: 'day',
         reportOffset: 0,
         reportCustomStart: '',
@@ -2006,46 +2007,54 @@
     });
 
     // ── Entries View ──
-    function getEntriesRange() {
-        const value = $('#filter-date').value;
+    function getPeriodRange(value, period) {
         if (!value) return null;
         const start = new Date(value + 'T00:00:00');
         const end = new Date(start);
-        if (state.entriesPeriod === 'week') {
+        if (period === 'week') {
             start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
             end.setTime(start.getTime());
             end.setDate(end.getDate() + 6);
-        } else if (state.entriesPeriod === 'month') {
+        } else if (period === 'month') {
             start.setDate(1);
             end.setMonth(end.getMonth() + 1, 0);
-        } else if (state.entriesPeriod === 'year') {
+        } else if (period === 'year') {
             start.setMonth(0, 1);
             end.setMonth(11, 31);
         }
         return { start: localDateStr(start), end: localDateStr(end) };
     }
 
-    function updateEntriesPeriodControls() {
-        const hasDate = Boolean($('#filter-date').value);
-        $$('#entries-period-controls .report-tab').forEach((tab) => {
-            const active = hasDate && tab.dataset.period === state.entriesPeriod;
+    function updatePeriodControls(view, value, period) {
+        $$(`#${view}-period-controls .report-tab`).forEach((tab) => {
+            const active = Boolean(value) && tab.dataset.period === period;
             tab.classList.toggle('active', active);
             tab.setAttribute('aria-pressed', String(active));
         });
     }
 
-    $$('#entries-period-controls .report-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-            state.entriesPeriod = tab.dataset.period;
-            if (!$('#filter-date').value) $('#filter-date').value = todayStr();
-            renderEntries();
+    function bindPeriodControls(view, dateId, periodKey, render) {
+        const input = $(`#${dateId}`);
+        $$(`#${view}-period-controls .report-tab`).forEach((tab) => {
+            tab.addEventListener('click', () => {
+                state[periodKey] = tab.dataset.period;
+                if (!input.value) input.value = todayStr();
+                render();
+            });
         });
-    });
+        input.addEventListener('change', render);
+        for (const [suffix, direction] of [['prev', -1], ['next', 1]]) {
+            $(`#${dateId}-${suffix}`).addEventListener('click', () => {
+                movePeriodDate(input, state[periodKey], direction);
+                render();
+            });
+        }
+    }
 
     function renderEntries() {
-        updateEntriesPeriodControls();
+        updatePeriodControls('entries', $('#filter-date').value, state.entriesPeriod);
         const selectedTypes = getSelectedEntryTypes('entries-entry-type');
-        const range = getEntriesRange();
+        const range = getPeriodRange($('#filter-date').value, state.entriesPeriod);
         const filterProject = $('#filter-project').value;
         const filterCategory = $('#filter-category').value;
         const list = $('#entries-list');
@@ -2114,30 +2123,25 @@
         renderEntriesCharts(filtered, chartEntries);
     }
 
-    $('#filter-date').addEventListener('change', renderEntries);
+    bindPeriodControls('entries', 'filter-date', 'entriesPeriod', renderEntries);
     $('#filter-project').addEventListener('change', renderEntries);
     $('#filter-category').addEventListener('change', renderEntries);
     addEntryTypeFilterListeners('entries-entry-type', renderEntries);
 
-    function moveEntriesDate(direction) {
-        const el = $('#filter-date');
+    function movePeriodDate(el, period, direction) {
         const d = el.value ? new Date(el.value + 'T00:00:00') : new Date();
-        if (state.entriesPeriod === 'month' || state.entriesPeriod === 'year') {
+        if (period === 'month' || period === 'year') {
             const day = d.getDate();
             d.setDate(1);
-            if (state.entriesPeriod === 'month') d.setMonth(d.getMonth() + direction);
+            if (period === 'month') d.setMonth(d.getMonth() + direction);
             else d.setFullYear(d.getFullYear() + direction);
             const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
             d.setDate(Math.min(day, lastDay));
         } else {
-            d.setDate(d.getDate() + direction * (state.entriesPeriod === 'week' ? 7 : 1));
+            d.setDate(d.getDate() + direction * (period === 'week' ? 7 : 1));
         }
         el.value = localDateStr(d);
-        renderEntries();
     }
-
-    $('#filter-date-prev').addEventListener('click', () => moveEntriesDate(-1));
-    $('#filter-date-next').addEventListener('click', () => moveEntriesDate(1));
 
     $('#btn-entries-show-all').addEventListener('click', () => {
         $('#filter-date').value = '';
@@ -2155,7 +2159,7 @@
     // ── CSV Export ──
     $('#btn-export').addEventListener('click', () => {
         const selectedTypes = getSelectedEntryTypes('entries-entry-type');
-        const range = getEntriesRange();
+        const range = getPeriodRange($('#filter-date').value, state.entriesPeriod);
         const filterProject = $('#filter-project').value;
         const filterCategory = $('#filter-category').value;
 
@@ -2856,34 +2860,16 @@
         const selectedProjects = getMultiSelectValues('search-project-select');
         const selectedCategories = getMultiSelectValues('search-category-select');
 
-        let filtered = [...state.entries];
-        if (selectedTypes.length > 0) {
-            filtered = filtered.filter((e) => selectedTypes.includes(normalizeEntryType(e.entryType)));
-        } else {
-            filtered = [];
-        }
-
-        if (query) {
-            filtered = filtered.filter((e) => {
-                const taskMatch = e.task.toLowerCase().includes(query);
-                const tagMatch = (e.tags || []).some((t) => t.toLowerCase().includes(query));
-                return taskMatch || tagMatch;
-            });
-        }
-
-        if (selectedProjects.length > 0) {
-            filtered = filtered.filter((e) => selectedProjects.includes(e.project));
-        }
-
-        if (selectedCategories.length > 0) {
-            filtered = filtered.filter((e) => selectedCategories.includes(e.category));
-        }
-
-        return { filtered, query, selectedTypes, selectedProjects, selectedCategories };
+        const range = getPeriodRange($('#search-date').value, state.searchPeriod);
+        const chartEntries = getSearchChartEntries(query, selectedProjects, selectedCategories, range);
+        const filtered = chartEntries.filter((e) => selectedTypes.includes(normalizeEntryType(e.entryType)));
+        return { filtered, chartEntries, range, query, selectedTypes, selectedProjects, selectedCategories };
     }
 
-    function getSearchChartEntries(query, selectedProjects, selectedCategories) {
-        let filtered = [...state.entries];
+    function getSearchChartEntries(query, selectedProjects, selectedCategories, range) {
+        let filtered = range
+            ? state.entries.filter((e) => e.date >= range.start && e.date <= range.end)
+            : [...state.entries];
 
         if (query) {
             filtered = filtered.filter((e) => {
@@ -2977,8 +2963,8 @@
 
     function renderSearch() {
         searchResultMode = 'filtered';
-        const { filtered, query, selectedTypes, selectedProjects, selectedCategories } = getSearchFiltered();
-        const chartEntries = getSearchChartEntries(query, selectedProjects, selectedCategories);
+        updatePeriodControls('search', $('#search-date').value, state.searchPeriod);
+        const { filtered, chartEntries, range, query, selectedTypes, selectedProjects, selectedCategories } = getSearchFiltered();
 
         const entriesBlock = $('#search-entries-block');
         const countEl = $('#search-result-count');
@@ -2992,7 +2978,7 @@
             return;
         }
 
-        if (!query && selectedProjects.length === 0 && selectedCategories.length === 0) {
+        if (!range && !query && selectedProjects.length === 0 && selectedCategories.length === 0) {
             entriesBlock.style.display = 'none';
             renderSummaryCards('#search-summary', []);
             renderSearchCharts([]);
@@ -3090,7 +3076,12 @@
         renderSearchTips(state.tips);
     }
 
-    $('#btn-show-all').addEventListener('click', renderAllSearchEntries);
+    bindPeriodControls('search', 'search-date', 'searchPeriod', renderSearch);
+    $('#btn-show-all').addEventListener('click', () => {
+        $('#search-date').value = '';
+        updatePeriodControls('search', '', state.searchPeriod);
+        renderAllSearchEntries();
+    });
 
     $('#btn-search').addEventListener('click', renderSearch);
     $('#search-text').addEventListener('keydown', (e) => {
