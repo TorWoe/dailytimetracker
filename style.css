@@ -601,6 +601,15 @@ input::placeholder {
     margin-bottom: 0;
 }
 
+.entries-sort-toolbar {
+    text-align: right;
+}
+
+#btn-entries-sort:not([hidden]) {
+    margin-bottom: 12px;
+}
+
+#btn-entries-sort[hidden],
 #btn-search-sort[hidden] {
     display: none;
 }

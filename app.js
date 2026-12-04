@@ -2051,6 +2051,13 @@
         }
     }
 
+    let entriesOldestFirst = true;
+    $('#btn-entries-sort').addEventListener('click', (event) => {
+        entriesOldestFirst = !entriesOldestFirst;
+        event.currentTarget.textContent = entriesOldestFirst ? 'Datum ↑ Älteste zuerst' : 'Datum ↓ Neueste zuerst';
+        renderEntries();
+    });
+
     function renderEntries() {
         updatePeriodControls('entries', $('#filter-date').value, state.entriesPeriod);
         const selectedTypes = getSelectedEntryTypes('entries-entry-type');
@@ -2060,6 +2067,7 @@
         const list = $('#entries-list');
 
         if (selectedTypes.length === 0) {
+            $('#btn-entries-sort').hidden = true;
             list.innerHTML = '';
             clearSummaryCards('#entries-summary');
             renderEntriesCharts([]);
@@ -2077,10 +2085,8 @@
         if (filterProject) chartEntries = chartEntries.filter((e) => e.project === filterProject);
         if (filterCategory) chartEntries = chartEntries.filter((e) => e.category === filterCategory);
 
-        filtered.sort((a, b) => {
-            if (a.date !== b.date) return b.date.localeCompare(a.date);
-            return b.start.localeCompare(a.start);
-        });
+        $('#btn-entries-sort').hidden = filtered.length < 2;
+        filtered.sort((a, b) => entriesOldestFirst ? compareEntryDates(a, b) : compareEntryDates(b, a));
 
         if (filtered.length === 0) {
             list.innerHTML = '<div class="no-entries">Keine Einträge gefunden.</div>';
@@ -2917,14 +2923,14 @@
     let searchOldestFirst = true;
     let displayedSearchEntries = [];
 
-    function compareSearchDates(a, b) {
+    function compareEntryDates(a, b) {
         return a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
     }
 
     function renderSortedSearchList(entries) {
         displayedSearchEntries = entries;
         const sorted = [...entries].sort((a, b) =>
-            searchOldestFirst ? compareSearchDates(a, b) : compareSearchDates(b, a)
+            searchOldestFirst ? compareEntryDates(a, b) : compareEntryDates(b, a)
         );
         $('#search-results').innerHTML = sorted.map(renderSearchEntryCard).join('');
     }
@@ -3024,7 +3030,7 @@
         }
 
         const headers = ['Art', 'Datum', 'Start', 'Ende', 'Dauer (Min)', 'Aufgabe', 'Projekt', 'Kategorie', 'Tags'];
-        const rows = filtered.sort((a, b) => compareSearchDates(b, a)).map((e) => {
+        const rows = filtered.sort((a, b) => compareEntryDates(b, a)).map((e) => {
             const proj = state.projects.find((p) => p.id === e.project);
             const cat = state.categories.find((c) => c.id === e.category);
             return [normalizeEntryType(e.entryType), e.date, e.start, e.end, Math.round(e.duration / 60), `"${e.task}"`, proj ? proj.name : '', cat ? cat.name : '', (e.tags || []).join('; ')];
