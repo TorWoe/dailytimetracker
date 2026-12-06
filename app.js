@@ -8,7 +8,7 @@
         tips: 'dtt_tips',
     };
     const STORAGE_META_KEY = 'dtt_sync_meta';
-    const APP_VERSION = 'dtt-timer-notes-20261124-1';
+    const APP_VERSION = 'dtt-onedrive-20261206-1';
     const APP_VERSION_FILE = 'app-version.json';
     const APP_REFRESH_PARAM = 'appRefresh';
     const APP_REFRESH_SESSION_KEY = 'dtt_app_refresh_version';
@@ -689,6 +689,7 @@
     }
 
     function setSyncStatus(status, title, message) {
+        if (status === 'synced') state.sync.needsInteractiveToken = false;
         state.sync.status = status;
         state.sync.title = title;
         state.sync.message = message;
@@ -1099,8 +1100,8 @@
     }
 
     async function saveDataToOneDrive() {
-        if (!state.sync.account || state.sync.busy) return;
-        state.sync.busy = true;
+        if (!state.sync.account || state.sync.busy || state.sync.conflictData) return;
+        beginOneDriveSync();
         setSyncStatus('saving', 'Speichere in OneDrive', 'Prüfe zuerst, ob dort neuere Daten liegen.');
         try {
             const latest = await loadRemoteData();
@@ -1119,23 +1120,59 @@
             }
 
             const payload = localDataSnapshot(nowIso());
+            // This snapshot already includes edits made during the preceding read.
+            oneDriveSavePending = false;
             saveLocalData(payload.updatedAt);
             const metadata = await uploadRemoteData(payload);
             completeRemoteSave(payload, metadata);
         } catch (error) {
             handleOneDriveError(error, 'Speichern fehlgeschlagen');
         } finally {
-            state.sync.busy = false;
-            renderSyncStatus();
+            finishOneDriveSync();
         }
     }
 
     let oneDriveSaveTimer;
+    let oneDriveSavePending = false;
+
+    function beginOneDriveSync() {
+        clearTimeout(oneDriveSaveTimer);
+        oneDriveSavePending = false;
+        state.sync.busy = true;
+    }
+
+    function finishOneDriveSync() {
+        state.sync.busy = false;
+        if (oneDriveSavePending && state.sync.account && !state.sync.conflictData && !state.sync.needsInteractiveToken) {
+            queueOneDriveSave();
+        } else {
+            renderSyncStatus();
+        }
+    }
+
+    // An edit made while downloading must survive the download. Only queue an
+    // upload automatically when the cloud copy is still the known version.
+    function preserveEditsDuringDownload(remote, local) {
+        if (!oneDriveSavePending || !remote.exists || sameTrackerData(remote.data, local)) return false;
+        if (remote.etag && remote.etag === state.sync.lastRemoteEtag) {
+            state.sync.needsInteractiveToken = false;
+        } else {
+            state.sync.conflictData = remote;
+            setSyncStatus('conflict', 'Unterschiedliche Daten', 'Während des Ladens wurden lokale Daten geändert. Beide Datenstände bleiben erhalten.');
+        }
+        return true;
+    }
+
     function queueOneDriveSave() {
         if (!state.sync.account) {
             setSyncStatus('local', 'Nicht angemeldet', 'Deine Daten werden lokal auf diesem Gerät gespeichert.');
             return;
         }
+        if (state.sync.busy) {
+            oneDriveSavePending = true;
+            return;
+        }
+        if (state.sync.conflictData) return;
         if (state.sync.needsInteractiveToken) {
             setSyncStatus('error', 'Anmeldung erneuern', 'Bitte oeffne das OneDrive-Menue und erneuere die Anmeldung.');
             return;
@@ -1147,12 +1184,14 @@
 
     async function manualSyncOneDrive() {
         if (!state.sync.account || state.sync.busy) return;
-        state.sync.busy = true;
+        beginOneDriveSync();
         state.sync.allowInteractiveTokenRedirect = true;
         setSyncStatus('loading', 'Prüfe OneDrive', 'Deine Time-Tracker-Daten werden abgeglichen.');
         try {
             const remote = state.sync.conflictData || await loadRemoteData();
             const local = localDataSnapshot(state.localUpdatedAt || nowIso());
+            if (preserveEditsDuringDownload(remote, local)) return;
+            oneDriveSavePending = false;
 
             if (!remote.exists) {
                 if (hasTrackerData(local)) {
@@ -1201,19 +1240,20 @@
         } catch (error) {
             handleOneDriveError(error, 'Synchronisieren fehlgeschlagen');
         } finally {
-            state.sync.busy = false;
             state.sync.allowInteractiveTokenRedirect = false;
-            renderSyncStatus();
+            finishOneDriveSync();
         }
     }
 
     async function syncFromOneDrive({ forceRemote = false } = {}) {
         if (!state.sync.account || state.sync.busy) return;
-        state.sync.busy = true;
+        beginOneDriveSync();
         setSyncStatus('loading', 'Prüfe OneDrive', 'Deine Time-Tracker-Daten werden geladen.');
         try {
             const remote = forceRemote && state.sync.conflictData ? state.sync.conflictData : await loadRemoteData();
             const local = localDataSnapshot(state.localUpdatedAt || nowIso());
+            if (preserveEditsDuringDownload(remote, local)) return;
+            oneDriveSavePending = false;
 
             if (!remote.exists) {
                 if (hasTrackerData(local)) {
@@ -1242,8 +1282,7 @@
         } catch (error) {
             handleOneDriveError(error);
         } finally {
-            state.sync.busy = false;
-            renderSyncStatus();
+            finishOneDriveSync();
         }
     }
 
@@ -1268,6 +1307,7 @@
         event?.preventDefault();
         event?.stopPropagation();
         clearTimeout(oneDriveSaveTimer);
+        oneDriveSavePending = false;
         setManualLogout(true);
         if (!state.sync.msal) {
             forceOneDriveLogoutReload();
