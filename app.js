@@ -8,7 +8,7 @@
         tips: 'dtt_tips',
     };
     const STORAGE_META_KEY = 'dtt_sync_meta';
-    const APP_VERSION = 'dtt-onedrive-20261206-1';
+    const APP_VERSION = 'dtt-onedrive-20261209-1';
     const APP_VERSION_FILE = 'app-version.json';
     const APP_REFRESH_PARAM = 'appRefresh';
     const APP_REFRESH_SESSION_KEY = 'dtt_app_refresh_version';
@@ -688,66 +688,38 @@
         if ($('#settings')?.classList.contains('active')) renderSettings();
     }
 
+    let syncToastTimer;
     function setSyncStatus(status, title, message) {
         if (status === 'synced') state.sync.needsInteractiveToken = false;
         state.sync.status = status;
         state.sync.title = title;
         state.sync.message = message;
+        if (['synced', 'conflict', 'error'].includes(status)) {
+            const toast = $('#syncToast');
+            toast.textContent = title;
+            clearTimeout(syncToastTimer);
+            syncToastTimer = setTimeout(() => { toast.textContent = ''; }, 3000);
+        }
         renderSyncStatus();
     }
 
     function renderSyncStatus() {
-        const syncButton = $('#syncButton');
-        const syncMenu = $('#syncMenu');
-        const syncMenuPrimary = $('#syncMenuPrimary');
-        const syncMenuRenew = $('#syncMenuRenew');
-        const syncMenuLogout = $('#syncMenuLogout');
-        const syncPanel = $('#syncPanel');
-        const syncTitle = $('#syncStatusTitle');
-        const syncText = $('#syncStatusText');
-        const syncButtonLabel = $('#syncButtonLabel');
-        if (!syncButton || !syncPanel || !syncTitle || !syncText || !syncButtonLabel) return;
-
-        syncButton.dataset.syncStatus = state.sync.status;
-        syncPanel.dataset.syncStatus = state.sync.status;
-        syncTitle.textContent = state.sync.title;
-        const compactStatus = state.sync.status === 'synced';
-        syncText.hidden = compactStatus;
-        syncText.textContent = compactStatus ? '' : state.sync.message;
-        syncPanel.dataset.hasMessage = compactStatus ? 'false' : 'true';
-        const authBusy = isOneDriveAuthInProgress();
-        if (authBusy) setSyncMenuOpen(true);
-        syncButton.disabled = false;
-        syncButton.dataset.busy = state.sync.busy ? 'true' : 'false';
-        syncButton.setAttribute('aria-expanded', syncMenu?.dataset.open === 'true' ? 'true' : 'false');
-        syncButtonLabel.textContent = getSyncMenuText();
-
-        if (syncMenuPrimary) {
-            syncMenuPrimary.disabled = state.sync.busy;
-            syncMenuPrimary.textContent = state.sync.account
-                ? (state.sync.conflictData ? 'OneDrive-Daten laden' : 'Jetzt synchronisieren')
-                : 'OneDrive anmelden';
-        }
-        if (syncMenuRenew) {
-            syncMenuRenew.hidden = !(state.sync.account || authBusy || state.sync.needsInteractiveToken);
-            syncMenuRenew.disabled = !state.sync.msal;
-        }
-        if (syncMenuLogout) {
-            syncMenuLogout.hidden = !(state.sync.account || authBusy);
-            syncMenuLogout.disabled = false;
-        }
-    }
-
-    function getSyncMenuText() {
-        if (state.sync.busy) return 'OneDrive ...';
-        if (state.sync.account && state.sync.status === 'synced') return 'OneDrive aktiv';
-        if (state.sync.account && state.sync.status === 'conflict') return 'OneDrive Konflikt';
-        if (state.sync.account) return 'OneDrive Sync';
-        return 'OneDrive Login';
-    }
-
-    function isOneDriveAuthInProgress() {
-        return state.sync.status === 'loading' && state.sync.title.includes('Microsoft-Anmeldung');
+        const sync = state.sync;
+        const button = $('#syncButton');
+        button.disabled = false;
+        button.dataset.syncStatus = sync.status;
+        const label = sync.account ? 'OneDrive' : 'Anmelden';
+        $('#syncButtonLabel').textContent = label;
+        button.setAttribute('aria-label', 'OneDrive – ' + sync.title);
+        $('#syncStatusTitle').textContent = sync.title;
+        $('#syncStatusText').textContent = sync.message + (sync.account ? '' :
+            '\nZuerst auf OneDrive anmelden klicken.\nNur bei zu langer Anmeldedauer auf Anmeldung erneuern klicken.');
+        const primary = $('#syncMenuPrimary');
+        primary.disabled = sync.busy || !sync.msal;
+        if (sync.account && sync.needsInteractiveToken) primary.textContent = 'OneDrive bestätigen';
+        else if (sync.conflictData) primary.textContent = 'OneDrive laden';
+        else if (sync.account) primary.textContent = sync.busy ? 'Synchronisiert ...' : 'Jetzt synchronisieren';
+        else primary.textContent = sync.busy ? 'Anmeldung ...' : 'Mit OneDrive anmelden';
     }
 
     function explainAuthError(error) {
@@ -925,14 +897,35 @@
         setSyncMenuOpen(!open);
     }
 
+    async function confirmOneDriveAccess() {
+        const sync = state.sync;
+        if (sync.busy || !sync.account || !sync.msal) return;
+        sync.busy = true;
+        setSyncStatus('loading', 'Microsoft-Anmeldung', 'Du wirst zur Bestätigung zu Microsoft weitergeleitet.');
+        try {
+            clearStaleMsalInteractionStatus();
+            await redirectWithFreshInteraction(() => sync.msal.acquireTokenRedirect({
+                ...LOGIN_REQUEST, account: sync.account, redirectStartPage: window.location.href
+            }));
+        } catch (error) {
+            setSyncStatus('error', 'Bestätigung fehlgeschlagen', explainAuthError(error));
+        } finally {
+            sync.busy = false;
+            renderSyncStatus();
+        }
+    }
+
     function runOneDrivePrimaryAction() {
+        if (state.sync.account && state.sync.needsInteractiveToken) {
+            void confirmOneDriveAccess();
+            return;
+        }
         if (state.sync.conflictData) {
-            closeSyncMenu();
+            if (!window.confirm('OneDrive-Daten laden und den lokalen Datenstand ersetzen?')) return;
             void syncFromOneDrive({ forceRemote: true });
             return;
         }
         if (state.sync.account) {
-            closeSyncMenu();
             void manualSyncOneDrive();
         } else {
             setSyncMenuOpen(true);
@@ -1088,9 +1081,9 @@
             return;
         }
         const authText = `${error?.errorCode || ''} ${error?.message || ''}`.toLowerCase();
-        if (authText.includes('interaction_required') || authText.includes('login_required') || authText.includes('consent_required')) {
+        if (state.sync.needsInteractiveToken || authText.includes('interaction_required') || authText.includes('login_required') || authText.includes('consent_required')) {
             state.sync.needsInteractiveToken = true;
-            setSyncStatus('error', 'Anmeldung erneuern', 'Bitte oeffne das OneDrive-Menue und erneuere die Anmeldung.');
+            setSyncStatus('error', 'OneDrive-Bestätigung nötig', 'Öffne das OneDrive-Menü und wähle „OneDrive bestätigen“.');
             return;
         }
         const message = error?.status === 401 || error?.status === 403
@@ -1174,7 +1167,7 @@
         }
         if (state.sync.conflictData) return;
         if (state.sync.needsInteractiveToken) {
-            setSyncStatus('error', 'Anmeldung erneuern', 'Bitte oeffne das OneDrive-Menue und erneuere die Anmeldung.');
+            setSyncStatus('error', 'OneDrive-Bestätigung nötig', 'Öffne das OneDrive-Menü und wähle „OneDrive bestätigen“.');
             return;
         }
         clearTimeout(oneDriveSaveTimer);

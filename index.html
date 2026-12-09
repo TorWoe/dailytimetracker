@@ -7,36 +7,35 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=dtt-timer-notes-20261124-1">
+    <link rel="stylesheet" href="style.css?v=dtt-onedrive-20261209-1">
 </head>
 <body>
+    <div class="sync-menu" id="syncMenu" data-open="false">
+        <button class="sync-button" id="syncButton" type="button" aria-label="OneDrive – Anmelden" aria-controls="syncPanel" disabled aria-expanded="false">
+            <span class="sync-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M17.5 18H8a5 5 0 1 1 1.2-9.85A6.5 6.5 0 0 1 21 12a3 3 0 0 1-3.5 6Z"></path>
+                    <path d="M12 13v7M9 16l3-3 3 3"></path>
+                </svg>
+            </span>
+            <span id="syncButtonLabel">Anmelden</span>
+            <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+            <span class="sync-caret" aria-hidden="true"></span>
+        </button>
+        <div class="sync-menu-panel" id="syncPanel">
+            <strong id="syncStatusTitle">Nicht angemeldet</strong>
+            <span id="syncStatusText">Deine Daten werden lokal auf diesem Gerät gespeichert.</span>
+            <div class="sync-menu-actions">
+                <button id="syncMenuPrimary" type="button">Mit OneDrive anmelden</button>
+                <button id="syncMenuRenew" type="button">Anmeldung erneuern</button>
+                <button id="syncMenuLogout" type="button">Abmelden</button>
+            </div>
+        </div>
+    </div>
     <div class="app">
         <header>
-            <div class="header-sync" aria-label="OneDrive Synchronisierung">
-                <div class="sync-menu" id="syncMenu" data-open="false">
-                    <button class="sync-button" id="syncButton" type="button" disabled aria-expanded="false">
-                        <span class="sync-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" focusable="false">
-                                <path d="M17.5 18H8a5 5 0 1 1 1.2-9.85A6.5 6.5 0 0 1 21 12a3 3 0 0 1-3.5 6Z"></path>
-                                <path d="M12 13v7M9 16l3-3 3 3"></path>
-                            </svg>
-                        </span>
-                        <span id="syncButtonLabel">OneDrive Sync</span>
-                        <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
-                        <span class="sync-caret" aria-hidden="true">&#9662;</span>
-                    </button>
-                    <div class="sync-menu-panel" role="menu" aria-label="OneDrive Optionen">
-                        <button id="syncMenuPrimary" type="button" role="menuitem">OneDrive anmelden</button>
-                        <button id="syncMenuRenew" type="button" role="menuitem" hidden>Anmeldung erneuern</button>
-                        <button id="syncMenuLogout" type="button" role="menuitem" hidden>OneDrive abmelden</button>
-                    </div>
-                </div>
-                <div class="sync-panel" id="syncPanel" data-sync-status="local">
-                    <strong id="syncStatusTitle">Nicht angemeldet</strong>
-                    <span id="syncStatusText">Deine Daten werden lokal auf diesem Gerät gespeichert.</span>
-                </div>
-            </div>
             <div class="header-kicker">Daily Focus</div>
+            <div class="sync-toast" id="syncToast" role="status"></div>
             <h1 class="brand-title">
                 <img class="brand-logo" src="Grafiken/Logos/Logo%20dailytimetracker.svg" alt="" aria-hidden="true">
                 <span>Daily Time Tracker</span>
@@ -501,6 +500,6 @@
     <script src="vendor/msal-browser.min.js?v=2.38.3"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="default-tips.js?v=dtt-report-range-reset-20261024-1"></script>
-    <script src="app.js?v=dtt-onedrive-20261206-1"></script>
+    <script src="app.js?v=dtt-onedrive-20261209-1"></script>
 </body>
 </html>
