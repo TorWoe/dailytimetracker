@@ -8,7 +8,7 @@
         tips: 'dtt_tips',
     };
     const STORAGE_META_KEY = 'dtt_sync_meta';
-    const APP_VERSION = 'dtt-onedrive-20261209-1';
+    const APP_VERSION = 'dtt-defaults-20261210-1';
     const APP_VERSION_FILE = 'app-version.json';
     const APP_REFRESH_PARAM = 'appRefresh';
     const APP_REFRESH_SESSION_KEY = 'dtt_app_refresh_version';
@@ -1502,7 +1502,7 @@
                 initReportMultiSelects();
                 renderReports();
             }
-            if (btn.dataset.view === 'search') initSearchMultiSelects();
+            if (btn.dataset.view === 'search') openSearch();
             if (btn.dataset.view === 'tips') renderTips();
             if (btn.dataset.view === 'settings') renderSettings();
         });
@@ -1710,6 +1710,7 @@
     }
 
     function resetVDayFilters() {
+        restoreDefaultSelections();
         clearMultiSelect('vday-project-select');
         clearMultiSelect('vday-category-select');
         renderVDay();
@@ -2065,7 +2066,7 @@
     }
 
     function updatePeriodControls(view, value, period) {
-        if (!value) setPeriodNavigation(view, false);
+        if (view === 'entries' || !value) setPeriodNavigation(view, Boolean(value));
         $$(`#${view}-period-controls .report-tab`).forEach((tab) => {
             const active = Boolean(value) && tab.dataset.period === period;
             tab.classList.toggle('active', active);
@@ -2387,9 +2388,14 @@
         }
     }
 
-    function updateReportNav(periodSelected = false) {
-        setPeriodNavigation('reports', periodSelected);
+    function updateReportNav() {
         const isCustom = state.reportPeriod === 'custom';
+        setPeriodNavigation('reports', !isCustom);
+        $$('#reports .report-tab').forEach((tab) => {
+            const active = tab.dataset.period === state.reportPeriod;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-pressed', String(active));
+        });
         $('.report-nav').style.display = isCustom ? 'none' : '';
     }
 
@@ -2406,11 +2412,9 @@
 
     $$('#reports .report-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
-            $$('#reports .report-tab').forEach((t) => t.classList.remove('active'));
-            tab.classList.add('active');
             state.reportPeriod = tab.dataset.period;
             state.reportOffset = 0;
-            updateReportNav(true);
+            updateReportNav();
             renderReports();
         });
     });
@@ -2426,7 +2430,6 @@
             alert('Startdatum muss vor dem Enddatum liegen.');
             return;
         }
-        $$('#reports .report-tab').forEach((t) => t.classList.remove('active'));
         state.reportPeriod = 'custom';
         state.reportCustomStart = startVal;
         state.reportCustomEnd = endVal;
@@ -2439,12 +2442,7 @@
         $('#report-range-end').value = '';
         state.reportCustomStart = '';
         state.reportCustomEnd = '';
-        state.reportPeriod = 'day';
-        state.reportOffset = 0;
-        $$('#reports .report-tab').forEach((tab) => {
-            tab.classList.toggle('active', tab.dataset.period === 'day');
-        });
-        updateReportNav();
+        restoreDefaultSelections();
         renderReports();
     });
 
@@ -2899,6 +2897,14 @@
 
     let searchMultiSelectsInitialized = false;
 
+    function openSearch() {
+        initSearchMultiSelects();
+        if (searchNeedsRefresh) {
+            searchNeedsRefresh = false;
+            renderSearch();
+        }
+    }
+
     function initSearchMultiSelects() {
         if (searchMultiSelectsInitialized) return;
         searchMultiSelectsInitialized = true;
@@ -2972,6 +2978,7 @@
         list.innerHTML = sortTips(tips).map((t) => renderTipCard(t)).join('');
     }
 
+    let searchNeedsRefresh = true;
     let searchResultMode = 'filtered';
     let searchOldestFirst = true;
     let displayedSearchEntries = [];
@@ -3021,7 +3028,7 @@
     }
 
     function renderSearch() {
-        searchResultMode = 'filtered';
+        setSearchMode('filtered');
         updatePeriodControls('search', $('#search-date').value, state.searchPeriod);
         const { filtered, chartEntries, range, query, selectedTypes, selectedProjects, selectedCategories } = getSearchFiltered();
 
@@ -3062,6 +3069,30 @@
         renderSearchTips(filteredTips);
     }
 
+    function restoreDefaultSelections() {
+        state.entriesPeriod = 'day';
+        $('#filter-date').value = todayStr();
+        updatePeriodControls('entries', $('#filter-date').value, 'day');
+        state.reportPeriod = 'day';
+        state.reportOffset = 0;
+        updateReportNav();
+        state.searchPeriod = 'day';
+        $('#search-date').value = '';
+        updatePeriodControls('search', '', 'day');
+        setSearchMode('filtered');
+        searchNeedsRefresh = true;
+    }
+
+    function setSearchMode(mode) {
+        searchResultMode = mode;
+        for (const [id, active] of [['btn-search', mode === 'filtered'], ['btn-show-all', mode === 'all']]) {
+            const button = document.getElementById(id);
+            button.classList.toggle('btn-primary', active);
+            button.classList.toggle('btn-secondary', !active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+    }
+
     function resetTimerView() {
         sessionStorage.setItem('dtt_reload_view', 'tracker');
         clearAppUrlHash();
@@ -3100,7 +3131,7 @@
     });
 
     function renderAllSearchEntries() {
-        searchResultMode = 'all';
+        setSearchMode('all');
         const selectedTypes = getSelectedEntryTypes('search-entry-type');
         if (selectedTypes.length === 0) {
             $('#search-entries-block').style.display = 'none';
@@ -3745,7 +3776,7 @@
         populateSelects();
         setupRichTextTextarea('#tip-text');
         setupRichTextTextarea('#edit-tip-text');
-        $('#filter-date').value = todayStr();
+        restoreDefaultSelections();
         $('#vday-date').value = todayStr();
         state.vdayDate = todayStr();
 
@@ -3767,7 +3798,7 @@
             $$('.view').forEach((v) => v.classList.remove('active'));
             $('[data-view="search"]').classList.add('active');
             $('#search').classList.add('active');
-            initSearchMultiSelects();
+            openSearch();
         } else if (reloadView === 'entries' || location.hash === '#entries') {
             clearAppUrlHash();
             $$('.nav-btn').forEach((b) => b.classList.remove('active'));
@@ -3781,11 +3812,6 @@
             $$('.view').forEach((v) => v.classList.remove('active'));
             $('[data-view="reports"]').classList.add('active');
             $('#reports').classList.add('active');
-            state.reportPeriod = 'day';
-            state.reportOffset = 0;
-            $$('#reports .report-tab').forEach((t) => t.classList.remove('active'));
-            $('#reports [data-period="day"]').classList.add('active');
-            updateReportNav();
             renderReports();
         } else if (reloadView === 'tracker') {
             clearAppUrlHash();
