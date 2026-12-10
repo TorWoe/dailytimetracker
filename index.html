@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=dtt-onedrive-20261209-1">
+    <link rel="stylesheet" href="style.css?v=dtt-period-20261210-1">
 </head>
 <body>
     <div class="sync-menu" id="syncMenu" data-open="false">
@@ -175,10 +175,12 @@
                     </select>
                 </div>
                 <div class="report-controls" id="entries-period-controls" role="group" aria-label="Zeitraum für Einträge">
+                    <button type="button" class="btn btn-small period-step" data-step="prev" aria-label="Vorheriger Zeitraum" disabled>&larr;</button>
                     <button type="button" class="report-tab active" data-period="day" aria-pressed="true">Tag</button>
                     <button type="button" class="report-tab" data-period="week" aria-pressed="false">Woche</button>
                     <button type="button" class="report-tab" data-period="month" aria-pressed="false">Monat</button>
                     <button type="button" class="report-tab" data-period="year" aria-pressed="false">Jahr</button>
+                    <button type="button" class="btn btn-small period-step" data-step="next" aria-label="Nächster Zeitraum" disabled>&rarr;</button>
                 </div>
                 <div class="entries-actions-row">
                     <button id="btn-entries-show-all" class="btn btn-secondary">Alle anzeigen</button>
@@ -225,10 +227,12 @@
                     <button type="button" id="search-date-next" class="btn btn-small" aria-label="Nächster Zeitraum">&rarr;</button>
                 </div>
                 <div class="report-controls" id="search-period-controls" role="group" aria-label="Zeitraum für die Suche">
+                    <button type="button" class="btn btn-small period-step" data-step="prev" aria-label="Vorheriger Zeitraum" disabled>&larr;</button>
                     <button type="button" class="report-tab" data-period="day" aria-pressed="false">Tag</button>
                     <button type="button" class="report-tab" data-period="week" aria-pressed="false">Woche</button>
                     <button type="button" class="report-tab" data-period="month" aria-pressed="false">Monat</button>
                     <button type="button" class="report-tab" data-period="year" aria-pressed="false">Jahr</button>
+                    <button type="button" class="btn btn-small period-step" data-step="next" aria-label="Nächster Zeitraum" disabled>&rarr;</button>
                 </div>
                 <div class="search-filters">
                     <input type="text" id="search-text" placeholder="Aufgabe oder Tag suchen...">
@@ -291,10 +295,12 @@
                     <label><input type="checkbox" name="reports-entry-type" value="geplant"> geplant</label>
                 </div>
                 <div class="report-controls">
+                    <button type="button" class="btn btn-small period-step" data-step="prev" aria-label="Vorheriger Zeitraum" disabled>&larr;</button>
                     <button class="report-tab active" data-period="day">Tag</button>
                     <button class="report-tab" data-period="week">Woche</button>
                     <button class="report-tab" data-period="month">Monat</button>
                     <button class="report-tab" data-period="year">Jahr</button>
+                    <button type="button" class="btn btn-small period-step" data-step="next" aria-label="Nächster Zeitraum" disabled>&rarr;</button>
                 </div>
                 <div class="report-filters">
                     <div class="multi-select" id="report-project-select">
@@ -500,6 +506,6 @@
     <script src="vendor/msal-browser.min.js?v=2.38.3"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="default-tips.js?v=dtt-report-range-reset-20261024-1"></script>
-    <script src="app.js?v=dtt-onedrive-20261209-1"></script>
+    <script src="app.js?v=dtt-period-20261210-1"></script>
 </body>
 </html>

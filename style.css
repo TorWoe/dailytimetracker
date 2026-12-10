@@ -2006,6 +2006,10 @@ textarea:focus,
     flex: 1 1 170px;
 }
 
+.entries-filters input[type="date"] {
+    flex: 0 1 170px;
+}
+
 .report-filters {
     max-width: 560px;
 }
@@ -3031,8 +3035,18 @@ body.vday-resizing {
 
     .report-controls {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 40px;
+        gap: 6px;
+    }
+
+    .report-controls .period-step {
+        grid-row: 1 / span 2;
+        min-width: 0;
+        padding-inline: 0;
+    }
+
+    .period-step[data-step="next"] {
+        grid-column: 4;
     }
 
     .report-controls .report-tab {

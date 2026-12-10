@@ -2058,7 +2058,14 @@
         return { start: localDateStr(start), end: localDateStr(end) };
     }
 
+    function setPeriodNavigation(view, enabled) {
+        $$(`#${view} .period-step`).forEach((button) => {
+            button.disabled = !enabled;
+        });
+    }
+
     function updatePeriodControls(view, value, period) {
+        if (!value) setPeriodNavigation(view, false);
         $$(`#${view}-period-controls .report-tab`).forEach((tab) => {
             const active = Boolean(value) && tab.dataset.period === period;
             tab.classList.toggle('active', active);
@@ -2070,6 +2077,7 @@
         const input = $(`#${dateId}`);
         $$(`#${view}-period-controls .report-tab`).forEach((tab) => {
             tab.addEventListener('click', () => {
+                setPeriodNavigation(view, true);
                 state[periodKey] = tab.dataset.period;
                 if (!input.value) input.value = todayStr();
                 render();
@@ -2077,6 +2085,10 @@
         });
         input.addEventListener('change', render);
         for (const [suffix, direction] of [['prev', -1], ['next', 1]]) {
+            $(`#${view} [data-step="${suffix}"]`).addEventListener('click', () => {
+                movePeriodDate(input, state[periodKey], direction);
+                render();
+            });
             $(`#${dateId}-${suffix}`).addEventListener('click', () => {
                 movePeriodDate(input, state[periodKey], direction);
                 render();
@@ -2375,7 +2387,8 @@
         }
     }
 
-    function updateReportNav() {
+    function updateReportNav(periodSelected = false) {
+        setPeriodNavigation('reports', periodSelected);
         const isCustom = state.reportPeriod === 'custom';
         $('.report-nav').style.display = isCustom ? 'none' : '';
     }
@@ -2397,7 +2410,7 @@
             tab.classList.add('active');
             state.reportPeriod = tab.dataset.period;
             state.reportOffset = 0;
-            updateReportNav();
+            updateReportNav(true);
             renderReports();
         });
     });
@@ -2433,6 +2446,13 @@
         });
         updateReportNav();
         renderReports();
+    });
+
+    $$('#reports .period-step').forEach((button) => {
+        button.addEventListener('click', () => {
+            state.reportOffset += button.dataset.step === 'prev' ? -1 : 1;
+            renderReports();
+        });
     });
 
     $('#report-prev').addEventListener('click', () => {
